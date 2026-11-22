@@ -1,5 +1,6 @@
 #pragma once
 
+#include <submanager/camera_submanager.hpp>
 #include <submanager/delay_submanager.hpp>
 #include <submanager/submanager.hpp>
 
@@ -19,7 +20,10 @@ class CalibrationManager : public rclcpp::Node
 public:
     CalibrationManager()
         : rclcpp::Node("calibration_manager"),
-          _submanagers({std::make_shared<DelaySubmanager>()})
+          _submanagers({
+            std::make_shared<DelaySubmanager>(), 
+            std::make_shared<CameraSubmanager>()
+            })
     {
         _publisher = create_publisher<ifc_msgs::msg::CalibrationResults>(
             declare_parameter<std::string>("calibration_manager.topic", "/calibration_manager/calibration_results"),

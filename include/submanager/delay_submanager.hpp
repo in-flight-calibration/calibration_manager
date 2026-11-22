@@ -5,11 +5,13 @@
 
 #include <ifc_msgs/msg/calibration_results.hpp>
 #include <ifc_msgs/msg/delay.hpp>
+#include <ifc_msgs/msg/status.hpp>
 #include <rclcpp/rclcpp.hpp>
 
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <mutex>
 #include <optional>
 #include <stdexcept>
@@ -69,11 +71,17 @@ public:
     {
         std::scoped_lock<std::mutex> lock(_mutex);
 
-        results.delay_status = _valid
-            ? ifc_msgs::msg::CalibrationResults::DELAY_STATUS_VALID
-            : ifc_msgs::msg::CalibrationResults::DELAY_STATUS_INVALID;
-        results.delay = std::llround(_filter.state().x * NS_PER_MS);
-        results.delay_sd = std::llround(std::sqrt(_filter.state().P) * NS_PER_MS);
+        results.delay.header.stamp = _last_time.value_or(rclcpp::Time(0, 0, RCL_ROS_TIME));
+        results.delay.status.value = _valid ? ifc_msgs::msg::Status::VALID : ifc_msgs::msg::Status::INVALID;
+
+        if (_last_time && _valid)
+        {
+            results.delay.delay = _filter.state().x * NS_PER_MS;
+            results.delay.delay_sd = std::sqrt(_filter.state().P) * NS_PER_MS;
+        } else {
+            results.delay.delay = std::numeric_limits<double>::quiet_NaN();
+            results.delay.delay_sd = std::numeric_limits<double>::quiet_NaN();
+        }
     }
 
     void debug() const override
@@ -133,14 +141,14 @@ private:
 
     void receive(const ifc_msgs::msg::Delay& message)
     {
-        if (!message.valid)
+        if (message.status.value != ifc_msgs::msg::Status::VALID)
         {
             return;
         }
 
         const rclcpp::Time timestamp = message.header.stamp;
-        const double z = static_cast<double>(message.delay) / NS_PER_MS;
-        const double sd = static_cast<double>(message.delay_sd) / NS_PER_MS;
+        const double z = message.delay / NS_PER_MS;
+        const double sd = message.delay_sd / NS_PER_MS;
         const double R = sd * sd;
 
         std::scoped_lock<std::mutex> lock(_mutex);
