@@ -141,7 +141,7 @@ private:
 
     void receive(const ifc_msgs::msg::Delay& message)
     {
-        if (message.status.value != ifc_msgs::msg::Status::VALID)
+        if (message.status.value != ifc_msgs::msg::Status::VALID || (message.overlap >= 1.0))
         {
             return;
         }
@@ -149,7 +149,7 @@ private:
         const rclcpp::Time timestamp = message.header.stamp;
         const double z = message.delay / NS_PER_MS;
         const double sd = message.delay_sd / NS_PER_MS;
-        const double R = sd * sd;
+        const double R = sd * sd / (1.0 - message.overlap);
 
         std::scoped_lock<std::mutex> lock(_mutex);
 
