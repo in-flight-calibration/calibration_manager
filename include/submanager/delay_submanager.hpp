@@ -26,8 +26,8 @@ struct DelayParameters
     double innov_gate_sd = 5.0;
     size_t max_rejections = 3;
     double process_noise_ms2_s = 0.25;
-    double valid_sd_ms = 0.5;
-    double invalid_sd_ms = 1.5;
+    double valid_sd_ms = 1.2;
+    double invalid_sd_ms = 2.0;
 };
 
 class DelaySubmanager : public Submanager
