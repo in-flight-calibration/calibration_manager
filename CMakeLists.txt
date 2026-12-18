@@ -14,6 +14,7 @@ if(CMAKE_COMPILER_IS_GNUCXX OR CMAKE_CXX_COMPILER_ID MATCHES "Clang")
 endif()
 
 find_package(ament_cmake REQUIRED)
+find_package(Eigen3 REQUIRED)
 find_package(ifc_msgs REQUIRED)
 find_package(ifc_tools REQUIRED)
 find_package(rclcpp REQUIRED)
@@ -26,6 +27,7 @@ function(add_calibration_executable name source)
     )
 
     target_link_libraries(${name} PRIVATE
+        Eigen3::Eigen
         ifc_msgs::ifc_msgs__rosidl_typesupport_cpp
         ifc_tools::ifc_tools
         rclcpp::rclcpp
@@ -38,6 +40,12 @@ install(TARGETS ${PROJECT_NAME}
     DESTINATION lib/${PROJECT_NAME}
 )
 
-ament_export_dependencies(ifc_msgs ifc_tools rclcpp)
+if(BUILD_TESTING)
+    enable_testing()
+    add_calibration_executable(calibration_manager_delay_kalman_filter test/test_delay_kalman_filter.cpp)
+    add_test(NAME calibration_manager_delay_kalman_filter COMMAND calibration_manager_delay_kalman_filter)
+endif()
+
+ament_export_dependencies(Eigen3 ifc_msgs ifc_tools rclcpp)
 
 ament_package()
